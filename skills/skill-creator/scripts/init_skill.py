@@ -11,6 +11,7 @@ Examples:
     init_skill.py custom-skill --path /custom/location
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -186,6 +187,32 @@ Note: This is a text placeholder. Actual assets can be any file type.
 """
 
 
+SKILL_NAME_PATTERN = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
+SKILL_NAME_MAX_LENGTH = 40
+
+
+def validate_skill_name(skill_name):
+    """
+    Validate that a skill name meets the requirements:
+    - Lowercase letters, digits, and hyphens only
+    - Max 40 characters
+    - Must be valid hyphen-case (no leading/trailing/consecutive hyphens)
+
+    Returns:
+        (True, None) if valid, (False, error_message) if invalid.
+    """
+    if not skill_name:
+        return False, "Skill name cannot be empty"
+
+    if len(skill_name) > SKILL_NAME_MAX_LENGTH:
+        return False, f"Skill name exceeds {SKILL_NAME_MAX_LENGTH} characters (got {len(skill_name)})"
+
+    if not SKILL_NAME_PATTERN.match(skill_name):
+        return False, "Skill name must use only lowercase letters, digits, and hyphens (hyphen-case, e.g. 'my-cool-skill')"
+
+    return True, None
+
+
 def title_case_skill_name(skill_name):
     """Convert hyphenated skill name to Title Case for display."""
     return ' '.join(word.capitalize() for word in skill_name.split('-'))
@@ -202,6 +229,12 @@ def init_skill(skill_name, path):
     Returns:
         Path to created skill directory, or None if error
     """
+    # Validate skill name
+    valid, error = validate_skill_name(skill_name)
+    if not valid:
+        print(f"❌ Invalid skill name '{skill_name}': {error}")
+        return None
+
     # Determine skill directory path
     skill_dir = Path(path).resolve() / skill_name
 
